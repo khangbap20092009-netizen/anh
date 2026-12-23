@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trợ Lý Giải Đề Olympic Tiếng Anh (Nghe – Đọc – Viết)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              850: '#151f32',
+              950: '#0b1220',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Tùy chỉnh thanh cuộn gọn gàng cho dark mode */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="bg-[#0f172a] text-slate-100 font-sans min-h-screen antialiased selection:bg-blue-500/30">
+
+  <!-- Thông báo nổi (Toast) thay thế cho alert() -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-5 space-y-4">
+
+    <!-- 1. HEADER -->
+    <header class="bg-[#1e293b] border border-[#334155] rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4 shadow-lg">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-md shadow-blue-500/20">
+          <!-- Icon Học tập / AI -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+            Trợ Lý Giải Đề Olympic Tiếng Anh (Nghe – Đọc – Viết)
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400">
+            Hỗ trợ nhận diện màn hình trực tiếp, ghi âm tab bài nghe & gợi ý đáp án siêu tốc
+          </p>
+        </div>
+      </div>
+
+      <!-- Khu vực Chế độ Demo -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-medium text-slate-400 mr-1">Chế độ Demo:</span>
+        <button id="demoReadBtn" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-blue-600 text-xs font-semibold text-slate-100 transition-colors cursor-pointer">
+          Thử câu Đọc
+        </button>
+        <button id="demoWriteBtn" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-emerald-600 text-xs font-semibold text-slate-100 transition-colors cursor-pointer">
+          Thử câu Viết
+        </button>
+        <button id="demoListenBtn" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-amber-500 hover:text-slate-950 text-xs font-semibold text-slate-100 transition-colors cursor-pointer">
+          Thử câu Nghe
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. KHU VỰC CẤU HÌNH API -->
+    <section class="bg-[#1e293b] border border-[#334155] rounded-2xl p-4 shadow-md">
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div class="flex-1 relative">
+          <input
+            id="apiKeyInput"
+            type="password"
+            placeholder="Gemini API Key riêng (Để trống nếu dùng trực tiếp trong Preview)"
+            class="w-full bg-[#0b1220] text-slate-100 placeholder-slate-500 border border-[#334155] focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl px-3.5 py-2.5 text-sm outline-none transition"
+          />
+        </div>
+        <select
+          id="modelSelect"
+          title="Chọn model Gemini"
+          class="bg-[#0b1220] text-slate-100 border border-[#334155] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm outline-none sm:w-52 cursor-pointer"
+        >
+          <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+        </select>
+        <button
+          id="saveKeyBtn"
+          class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-sm font-semibold transition-colors shrink-0 cursor-pointer"
+        >
+          Lưu cấu hình
+        </button>
+      </div>
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <span id="keyStatus">Đang dùng kết nối Gemini mặc định (hoặc nhập API Key riêng nếu chạy ngoài Preview).</span>
+        <span class="text-slate-500">Lấy key miễn phí tại aistudio.google.com</span>
+      </div>
+    </section>
+
+    <!-- 3. KHU VỰC ĐIỀU KHIỂN CHÍNH -->
+    <section class="bg-[#1e293b] border border-[#334155] rounded-2xl p-4 space-y-3.5 shadow-md">
+      <!-- Hàng 1: Chia sẻ màn hình & Huy hiệu trạng thái -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          id="shareBtn"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white text-sm font-bold shadow-md shadow-blue-600/20 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+          1. Chia sẻ Tab thi (có âm thanh)
+        </button>
+
+        <button
+          id="stopShareBtn"
+          disabled
+          class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold transition cursor-pointer"
+        >
+          Dừng chia sẻ
+        </button>
+
+        <!-- Nút tải ảnh dự phòng khi chạy trong iframe -->
+        <label
+          for="uploadImgInput"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-[#334155] text-slate-200 text-sm font-semibold transition cursor-pointer"
+          title="Tải ảnh chụp màn hình đề thi hoặc dán trực tiếp bằng Ctrl+V"
+        >
+          <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          Tải ảnh / Dán Ctrl+V
+        </label>
+        <input id="uploadImgInput" type="file" accept="image/*" class="hidden" />
+
+        <!-- Các Badge trạng thái -->
+        <div class="flex flex-wrap items-center gap-2 ml-auto">
+          <span id="screenBadge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-700/80 text-slate-300">
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+            Chưa chia sẻ màn hình
+          </span>
+          <span id="audioBadge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-700/80 text-slate-300">
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+            Chưa có âm thanh tab
+          </span>
+          <span id="recBadge" class="hidden items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-red-500/20 text-red-300 border border-red-500/40 animate-pulse">
+            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+            Đang ghi âm...
+          </span>
+        </div>
+      </div>
+
+      <!-- Thông báo dự phòng nếu bị iframe chặn getDisplayMedia -->
+      <div id="iframeWarning" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200 flex items-start gap-2.5">
+        <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <div>
+          <strong>Trình duyệt đang chặn chia sẻ màn hình trong khung Preview (sandbox):</strong> Bạn vẫn có thể chụp màn hình đề thi rồi bấm <b>Ctrl+V</b> dán thẳng vào đây, hoặc bấm <b>Tải ảnh</b> để giải ngay. Với phần Nghe, bấm <b>Bắt đầu ghi câu Nghe</b> để thu âm qua micro máy tính.
+        </div>
+      </div>
+
+      <!-- Hàng 2: Các nút Giải Đọc/Viết, Ghi âm Nghe & Tự động quét -->
+      <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[#334155]">
+        <button
+          id="solveScreenBtn"
+          disabled
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold shadow-md shadow-emerald-600/20 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          Giải Đọc / Viết ngay (Phím Space)
+        </button>
+
+        <button
+          id="recAudioBtn"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-sm font-bold shadow-md shadow-amber-500/20 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+          </svg>
+          Bắt đầu ghi câu Nghe
+        </button>
+
+        <button
+          id="stopRecBtn"
+          disabled
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold shadow-md shadow-red-600/20 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+          </svg>
+          Dừng nghe & Giải ngay
+        </button>
+
+        <!-- Công tắc Tự quét khi đổi câu -->
+        <label class="inline-flex items-center gap-2.5 ml-auto cursor-pointer select-none bg-[#0b1220] border border-[#334155] px-3.5 py-2 rounded-xl">
+          <div class="relative">
+            <input type="checkbox" id="autoScanToggle" disabled class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500 peer-disabled:opacity-40"></div>
+          </div>
+          <span class="text-xs sm:text-sm font-medium text-slate-300">Tự quét khi đổi câu (Đọc/Viết)</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- 4. BỐ CỤC 2 CỘT CHÍNH (RESPONSIVE) -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- CỘT TRÁI: KHUNG XEM TRƯỚC MÀN HÌNH / ẢNH -->
+      <div class="lg:col-span-6 bg-[#1e293b] border border-[#334155] rounded-2xl p-4 flex flex-col shadow-md">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+            Màn hình / Ảnh đề thi đang theo dõi
+          </h2>
+          <span id="sourceTag" class="text-xs text-slate-400 bg-[#0b1220] px-2.5 py-1 rounded-lg border border-[#334155]">
+            Chưa có nguồn
+          </span>
+        </div>
+
+        <!-- Khung hiển thị Video hoặc Ảnh dán/tải lên -->
+        <div class="relative w-full aspect-video bg-[#0b1220] border border-[#334155] rounded-xl overflow-hidden flex items-center justify-center">
+          <video id="previewVideo" autoplay playsinline muted class="w-full h-full object-contain hidden"></video>
+          <img id="previewImage" alt="Ảnh đề thi" class="w-full h-full object-contain hidden" />
+
+          <!-- Màn hình chờ khi chưa có video/ảnh -->
+          <div id="emptyPreview" class="text-center p-6 space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-slate-800 border border-[#334155] flex items-center justify-center mx-auto text-slate-400">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-300">Chưa có màn hình hoặc ảnh đề thi</p>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">
+              Bấm <b>"1. Chia sẻ Tab thi"</b>, dán ảnh bằng <b>Ctrl+V</b>, hoặc bấm nút <b>Chế độ Demo</b> ở góc trên để xem thử.
+            </p>
+          </div>
+        </div>
+
+        <!-- Trạng thái hoạt động & Mẹo -->
+        <div class="mt-3 space-y-2">
+          <div class="bg-[#0b1220] border border-[#334155] rounded-xl px-3.5 py-2.5 text-xs text-slate-300 flex items-center gap-2">
+            <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
+            <span id="logStatus" class="truncate">Sẵn sàng. Hãy chia sẻ tab thi hoặc dán ảnh đề bài.</span>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed px-1">
+            💡 <strong class="text-slate-300">Mẹo giải phần Nghe:</strong> Khi bấm chia sẻ, hãy chọn đúng <b>Thẻ (Tab) bài thi</b> và bật công tắc <span class="text-blue-400 font-medium">"Chia sẻ âm thanh thẻ (Share tab audio)"</span> để hệ thống nghe rõ trực tiếp từ trình duyệt.
+          </p>
+        </div>
+      </div>
+
+      <!-- CỘT PHẢI: KẾT QUẢ ĐÁP ÁN, GIẢI THÍCH & LỊCH SỬ -->
+      <div class="lg:col-span-6 flex flex-col gap-4">
+
+        <!-- Hộp Đáp án gợi ý -->
+        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-4 shadow-md space-y-3">
+          <div class="bg-[#0b1220] border-2 border-emerald-500/80 rounded-xl p-4 relative shadow-inner">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                Đáp án gợi ý
+              </span>
+              <button
+                id="copyBtn"
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white text-xs font-semibold border border-[#334155] transition cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                Copy đáp án
+              </button>
+            </div>
+
+            <!-- Nội dung đáp án lớn -->
+            <div id="shortAnswer" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight break-words min-h-[2.25rem] flex items-center">
+              ---
+            </div>
+          </div>
+
+          <!-- Khung Giải thích & Transcript -->
+          <div class="bg-[#0b1220] border border-[#334155] rounded-xl p-3.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              Giải thích & Transcript
+            </div>
+            <div id="fullExplain" class="text-sm text-slate-300 leading-relaxed whitespace-pre-wrap max-h-44 overflow-y-auto">
+              Kết quả phân tích chi tiết (transcript bài nghe và giải thích ngắn gọn bằng tiếng Việt) sẽ hiển thị tại đây.
+            </div>
+          </div>
+        </div>
+
+        <!-- Lịch sử các câu vừa giải -->
+        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-4 shadow-md flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Lịch sử câu vừa giải
+            </h3>
+            <button id="clearHistoryBtn" class="text-xs text-slate-500 hover:text-red-400 transition cursor-pointer">
+              Xóa lịch sử
+            </button>
+          </div>
+          <div id="historyList" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <p class="text-xs text-slate-500 italic py-2 text-center">Chưa có câu nào được giải.</p>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Canvas ẩn phục vụ chụp khung hình và so sánh đổi câu -->
+  <canvas id="captureCanvas" class="hidden"></canvas>
+  <canvas id="diffCanvas" width="64" height="36" class="hidden"></canvas>
+
+  <script>
+    // =========================================================================
+    // KHỞI TẠO BIẾN & THAM CHIẾU DOM
+    // =========================================================================
+    const els = {
+      apiKeyInput: document.getElementById("apiKeyInput"),
+      modelSelect: document.getElementById("modelSelect"),
+      saveKeyBtn: document.getElementById("saveKeyBtn"),
+      keyStatus: document.getElementById("keyStatus"),
+
+      shareBtn: document.getElementById("shareBtn"),
+      stopShareBtn: document.getElementById("stopShareBtn"),
+      uploadImgInput: document.getElementById("uploadImgInput"),
+      iframeWarning: document.getElementById("iframeWarning"),
+
+      solveScreenBtn: document.getElementById("solveScreenBtn"),
+      recAudioBtn: document.getElementById("recAudioBtn"),
+      stopRecBtn: document.getElementById("stopRecBtn"),
+      autoScanToggle: document.getElementById("autoScanToggle"),
+
+      screenBadge: document.getElementById("screenBadge"),
+      audioBadge: document.getElementById("audioBadge"),
+      recBadge: document.getElementById("recBadge"),
+
+      previewVideo: document.getElementById("previewVideo"),
+      previewImage: document.getElementById("previewImage"),
+      emptyPreview: document.getElementById("emptyPreview"),
+      sourceTag: document.getElementById("sourceTag"),
+      statusDot: document.getElementById("statusDot"),
+      logStatus: document.getElementById("logStatus"),
+
+      shortAnswer: document.getElementById("shortAnswer"),
+      fullExplain: document.getElementById("fullExplain"),
+      copyBtn: document.getElementById("copyBtn"),
+
+      historyList: document.getElementById("historyList"),
+      clearHistoryBtn: document.getElementById("clearHistoryBtn"),
+
+      demoReadBtn: document.getElementById("demoReadBtn"),
+      demoWriteBtn: document.getElementById("demoWriteBtn"),
+      demoListenBtn: document.getElementById("demoListenBtn"),
+
+      captureCanvas: document.getElementById("captureCanvas"),
+      diffCanvas: document.getElementById("diffCanvas"),
+      toastContainer: document.getElementById("toastContainer")
+    };
+
+    let mediaStream = null;        // Luồng share màn hình + âm thanh tab
+    let micStream = null;          // Luồng micro dự phòng nếu không có âm thanh tab
+    let mediaRecorder = null;      // Bộ ghi âm câu Nghe
+    let audioChunks = [];          // Dữ liệu âm thanh ghi được
+    let pastedImageBase64 = null;  // Ảnh dán (Ctrl+V) hoặc tải lên
+    let isBusy = false;            // Chống gọi API trùng lặp
+    let lastFrameData = null;      // Dữ liệu khung hình trước để so sánh đổi câu
+    let autoTimer = null;          // Bộ đếm tự động quét
+    let historyItems = [];         // Lịch sử câu vừa giải
+
+    // =========================================================================
+    // TIỆN ÍCH GIAO DIỆN (TOAST, COPY, TRẠNG THÁI)
+    // =========================================================================
+    function showToast(message, type = "info") {
+      const colors = {
+        info: "bg-slate-800 border-blue-500/50 text-blue-200",
+        success: "bg-emerald-950/90 border-emerald-500/60 text-emerald-200",
+        warn: "bg-amber-950/90 border-amber-500/60 text-amber-200",
+        error: "bg-red-950/90 border-red-500/60 text-red-200"
+      };
+      const div = document.createElement("div");
+      div.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-lg transition-all duration-300 ${colors[type] || colors.info}`;
+      div.textContent = message;
+      els.toastContainer.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = "0";
+        div.style.transform = "translateY(-8px)";
+        setTimeout(() => div.remove(), 300);
+      }, 2800);
+    }
+
+    function setLog(text, dotColor = "bg-blue-400") {
+      els.logStatus.textContent = text;
+      els.statusDot.className = `w-2 h-2 rounded-full shrink-0 ${dotColor}`;
+    }
+
+    // Copy tương thích tốt cả trong iframe
+    function copyTextToClipboard(text) {
+      if (!text || text === "---") return;
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Đã copy đáp án: " + text, "success");
+      } catch (e) {
+        showToast("Không thể copy tự động, hãy bôi đen để copy.", "warn");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    els.copyBtn.addEventListener("click", () => {
+      copyTextToClipboard(els.shortAnswer.textContent.trim());
+    });
+
+    // =========================================================================
+    // CẤU HÌNH API KEY & LOCALSTORAGE
+    // =========================================================================
+    (function loadConfig() {
+      const savedKey = localStorage.getItem("olympic_gemini_key") || "";
+      const savedModel = localStorage.getItem("olympic_gemini_model") || "gemini-3-flash-preview";
+      els.apiKeyInput.value = savedKey;
+      els.modelSelect.value = savedModel;
+      if (savedKey) {
+        els.keyStatus.textContent = "Đã nạp Gemini API Key cá nhân từ trình duyệt.";
+      }
+    })();
+
+    els.saveKeyBtn.addEventListener("click", () => {
+      const key = els.apiKeyInput.value.trim();
+      const model = els.modelSelect.value;
+      localStorage.setItem("olympic_gemini_key", key);
+      localStorage.setItem("olympic_gemini_model", model);
+      els.keyStatus.textContent = key
+        ? `Đã lưu API Key cá nhân (Model: ${model}).`
+        : `Đang dùng kết nối mặc định trong Preview (Model: ${model}).`;
+      showToast("Đã lưu cấu hình!", "success");
+    });
+
+    // =========================================================================
+    // CHIA SẺ MÀN HÌNH + ÂM THANH TAB (GETDISPLAYMEDIA)
+    // =========================================================================
+    els.shareBtn.addEventListener("click", async () => {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          throw new Error("Trình duyệt không hỗ trợ chia sẻ màn hình trong khung này.");
+        }
+
+        mediaStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: { ideal: 10, max: 15 } },
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          }
+        });
+
+        pastedImageBase64 = null;
+        els.previewImage.classList.add("hidden");
+        els.emptyPreview.classList.add("hidden");
+        els.previewVideo.srcObject = mediaStream;
+        els.previewVideo.classList.remove("hidden");
+        els.iframeWarning.classList.add("hidden");
+
+        els.sourceTag.textContent = "Đang share màn hình";
+        els.screenBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Đang nhận màn hình`;
+        els.screenBadge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+
+        const hasAudio = mediaStream.getAudioTracks().length > 0;
+        if (hasAudio) {
+          els.audioBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Đã có âm thanh tab`;
+          els.audioBadge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+        } else {
+          els.audioBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Chưa bật âm thanh tab`;
+          els.audioBadge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30";
+        }
+
+        els.stopShareBtn.disabled = false;
+        els.solveScreenBtn.disabled = false;
+        els.autoScanToggle.disabled = false;
+        lastFrameData = null;
+
+        mediaStream.getVideoTracks()[0].onended = stopSharing;
+        setLog(
+          hasAudio
+            ? "Đã kết nối màn hình và âm thanh tab. Sẵn sàng giải Nghe – Đọc – Viết!"
+            : "Đã kết nối màn hình (chưa có âm thanh tab). Bạn vẫn giải Đọc/Viết hoặc ghi Nghe qua micro.",
+          "bg-emerald-400"
+        );
+        showToast("Đã bắt đầu chia sẻ màn hình!", "success");
+      } catch (err) {
+        els.iframeWarning.classList.remove("hidden");
+        setLog("Không thể chia sẻ màn hình trực tiếp: " + err.message, "bg-amber-400");
+        showToast("Chia sẻ màn hình bị chặn hoặc đã hủy. Hãy dùng Ctrl+V dán ảnh hoặc Tải ảnh.", "warn");
+      }
+    });
+
+    function stopSharing() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
+      els.previewVideo.srcObject = null;
+      els.previewVideo.classList.add("hidden");
+      if (!pastedImageBase64) {
+        els.emptyPreview.classList.remove("hidden");
+        els.sourceTag.textContent = "Chưa có nguồn";
+        els.solveScreenBtn.disabled = true;
+      }
+
+      els.screenBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span> Chưa chia sẻ màn hình`;
+      els.screenBadge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-700/80 text-slate-300";
+
+      els.audioBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span> Chưa có âm thanh tab`;
+      els.audioBadge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-700/80 text-slate-300";
+
+      els.stopShareBtn.disabled = true;
+      els.autoScanToggle.checked = false;
+      els.autoScanToggle.disabled = true;
+      clearInterval(autoTimer);
+      setLog("Đã dừng chia sẻ màn hình.", "bg-slate-400");
+    }
+
+    els.stopShareBtn.addEventListener("click", stopSharing);
+
+    // =========================================================================
+    // DỰ PHÒNG: DÁN ẢNH (CTRL+V) HOẶC TẢI ẢNH ĐỀ THI LÊN
+    // =========================================================================
+    function loadImageFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        pastedImageBase64 = dataUrl.split(",")[1];
+        els.previewVideo.classList.add("hidden");
+        els.emptyPreview.classList.add("hidden");
+        els.previewImage.src = dataUrl;
+        els.previewImage.classList.remove("hidden");
+        els.sourceTag.textContent = "Ảnh tải lên / Dán Ctrl+V";
+        els.solveScreenBtn.disabled = false;
+        setLog("Đã nhận ảnh đề thi. Bấm 'Giải Đọc / Viết ngay' hoặc nhấn phím Space!", "bg-emerald-400");
+        showToast("Đã nhận ảnh đề thi!", "success");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    els.uploadImgInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        loadImageFile(e.target.files[0]);
+        e.target.value = "";
+      }
+    });
+
+    window.addEventListener("paste", (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          loadImageFile(file);
+          break;
+        }
+      }
+    });
+
+    // =========================================================================
+    // CHỤP KHUNG HÌNH TỪ VIDEO HOẶC LẤY ẢNH DÁN
+    // =========================================================================
+    function getCurrentImageBase64() {
+      if (mediaStream && els.previewVideo.videoWidth > 0) {
+        const video = els.previewVideo;
+        const maxW = 1280;
+        const scale = Math.min(1, maxW / video.videoWidth);
+        const canvas = els.captureCanvas;
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+      }
+      if (pastedImageBase64) {
+        return pastedImageBase64;
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // GHI ÂM PHẦN NGHE (TỪ TAB AUDIO HOẶC MICRO DỰ PHÒNG)
+    // =========================================================================
+    els.recAudioBtn.addEventListener("click", async () => {
+      try {
+        let audioStream = null;
+        let usingMic = false;
+
+        if (mediaStream && mediaStream.getAudioTracks().length > 0) {
+          audioStream = new MediaStream(mediaStream.getAudioTracks());
+        } else {
+          // Phương án dự phòng: Ghi qua micro máy tính nếu không có âm thanh tab
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioStream = micStream;
+          usingMic = true;
+        }
+
+        const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+          ? "audio/webm;codecs=opus"
+          : "audio/webm";
+
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(audioStream, { mimeType: mime });
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
+        mediaRecorder.onstop = () => {
+          if (micStream) {
+            micStream.getTracks().forEach(t => t.stop());
+            micStream = null;
+          }
+          const blob = new Blob(audioChunks, { type: "audio/webm" });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const base64Audio = reader.result.split(",")[1];
+            solveQuestion(base64Audio);
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        mediaRecorder.start();
+        els.recAudioBtn.disabled = true;
+        els.stopRecBtn.disabled = false;
+        els.recBadge.classList.remove("hidden");
+        els.recBadge.classList.add("inline-flex");
+
+        setLog(
+          usingMic
+            ? "Đang ghi âm qua MICRO... Hãy bật loa câu Nghe, xong bấm 'Dừng nghe & Giải ngay'."
+            : "Đang ghi âm trực tiếp từ TAB thi... Bật loa câu Nghe, xong bấm 'Dừng nghe & Giải ngay'.",
+          "bg-red-500"
+        );
+      } catch (err) {
+        showToast("Không thể ghi âm: " + err.message, "error");
+        setLog("Lỗi ghi âm: " + err.message, "bg-red-500");
+      }
+    });
+
+    els.stopRecBtn.addEventListener("click", () => {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+      }
+      els.recAudioBtn.disabled = false;
+      els.stopRecBtn.disabled = true;
+      els.recBadge.classList.add("hidden");
+      els.recBadge.classList.remove("inline-flex");
+    });
+
+    // =========================================================================
+    // TỰ ĐỘNG QUÉT KHI ĐỔI CÂU (SO SÁNH ĐỘ LỆCH PIXEL)
+    // =========================================================================
+    els.autoScanToggle.addEventListener("change", () => {
+      clearInterval(autoTimer);
+      if (!els.autoScanToggle.checked) {
+        setLog("Đã tắt chế độ tự quét khi đổi câu.", "bg-slate-400");
+        return;
+      }
+      setLog("Đang bật tự quét: Hệ thống sẽ tự giải khi màn hình chuyển sang câu mới.", "bg-emerald-400");
+      autoTimer = setInterval(() => {
+        if (isBusy || !mediaStream || !els.previewVideo.videoWidth) return;
+        const ctx = els.diffCanvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(els.previewVideo, 0, 0, 64, 36);
+        const curr = ctx.getImageData(0, 0, 64, 36).data;
+        if (lastFrameData) {
+          let diff = 0;
+          for (let i = 0; i < curr.length; i += 4) {
+            diff += Math.abs(curr[i] - lastFrameData[i])
+                  + Math.abs(curr[i + 1] - lastFrameData[i + 1])
+                  + Math.abs(curr[i + 2] - lastFrameData[i + 2]);
+          }
+          const avgDiff = diff / (64 * 36 * 3);
+          if (avgDiff > 14) {
+            lastFrameData = new Uint8ClampedArray(curr);
+            setTimeout(() => solveQuestion(null), 600);
+            return;
+          }
+        }
+        lastFrameData = new Uint8ClampedArray(curr);
+      }, 1500);
+    });
+
+    // =========================================================================
+    // GỌI GEMINI API (CÓ EXPONENTIAL BACKOFF)
+    // =========================================================================
+    async function fetchWithRetry(url, options, maxRetries = 3) {
+      let delay = 1000;
+      for (let i = 0; i <= maxRetries; i++) {
+        const res = await fetch(url, options);
+        if (res.ok || (res.status !== 429 && res.status < 500) || i === maxRetries) {
+          return res;
+        }
+        await new Promise(r => setTimeout(r, delay));
+        delay *= 2;
+      }
+    }
+
+    async function solveQuestion(audioBase64) {
+      if (isBusy) return;
+      const imgBase64 = getCurrentImageBase64();
+      if (!imgBase64 && !audioBase64) {
+        showToast("Chưa có ảnh màn hình hoặc âm thanh để phân tích!", "warn");
+        return;
+      }
+
+      isBusy = true;
+      els.shortAnswer.textContent = "Đang phân tích...";
+      els.fullExplain.textContent = audioBase64
+        ? "Đang nghe đoạn audio và đối chiếu câu hỏi trên màn hình..."
+        : "Đang đọc câu hỏi Đọc/Viết trên màn hình...";
+      setLog("Đang gửi dữ liệu tới Gemini AI...", "bg-amber-400");
+
+      try {
+        // Nếu người dùng nhập key riêng thì dùng key đó, nếu để trống thì Canvas runtime tự cấp
+        const apiKey = els.apiKeyInput.value.trim();
+        const model = els.modelSelect.value || "gemini-3-flash-preview";
+
+        const prompt = audioBase64
+          ? `Đây là câu hỏi NGHE trong bài thi Olympic Tiếng Anh (IOE). Hãy nghe kỹ đoạn âm thanh đính kèm kết hợp nhìn câu hỏi/đáp án trên ảnh màn hình (nếu có).
+Trả về đúng định dạng sau:
+DAP_AN: <chỉ ghi đáp án chính xác nhất để chọn hoặc điền ngay vào ô trống, ngắn gọn tuyệt đối>
+GIAI_THICH: <ghi lại câu tiếng Anh nghe được (Transcript) và giải thích ngắn 1-2 dòng bằng tiếng Việt>`
+          : `Đây là câu hỏi ĐỌC hoặc VIẾT trong bài thi Olympic Tiếng Anh (IOE) trên màn hình (trắc nghiệm, điền từ, sắp xếp câu, tìm lỗi sai hoặc viết lại câu).
+Hãy xác định câu hỏi chính đang hiển thị và trả về đúng định dạng sau:
+DAP_AN: <chỉ ghi đáp án chính xác nhất để chọn hoặc gõ thẳng vào ô trả lời, đúng chính tả và viết hoa/dấu câu nếu là câu hoàn chỉnh>
+GIAI_THICH: <giải thích cực ngắn 1-2 dòng bằng tiếng Việt>`;
+
+        const parts = [{ text: prompt }];
+        if (imgBase64) {
+          parts.push({ inlineData: { mimeType: "image/jpeg", data: imgBase64 } });
+        }
+        if (audioBase64) {
+          parts.push({ inlineData: { mimeType: "audio/webm", data: audioBase64 } });
+        }
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetchWithRetry(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { temperature: 0.1 }
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || `Lỗi HTTP ${res.status}`);
+        }
+
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "Không nhận được phản hồi từ AI.";
+        const ansMatch = text.match(/DAP_AN:\s*([\s\S]*?)(?=GIAI_THICH:|$)/i);
+        const expMatch = text.match(/GIAI_THICH:\s*([\s\S]*)/i);
+
+        const finalAns = ansMatch ? ansMatch[1].trim() : text.trim();
+        const finalExp = expMatch ? expMatch[1].trim() : text.trim();
+
+        displayResult(finalAns, finalExp, audioBase64 ? "Nghe" : "Đọc / Viết");
+        setLog("Đã giải xong lúc " + new Date().toLocaleTimeString(), "bg-emerald-400");
+      } catch (err) {
+        els.shortAnswer.textContent = "Lỗi phân tích";
+        els.fullExplain.textContent = err.message + "\n\nGợi ý: Nếu bạn đang mở file ngoài môi trường Preview, hãy nhập Gemini API Key cá nhân ở ô trên cùng.";
+        setLog("Gặp lỗi khi gọi Gemini API.", "bg-red-500");
+        showToast("Lỗi gọi API: " + err.message, "error");
+      } finally {
+        isBusy = false;
+      }
+    }
+
+    els.solveScreenBtn.addEventListener("click", () => solveQuestion(null));
+
+    // Phím tắt Space để giải nhanh
+    window.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      if (e.code === "Space" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
+        if (!els.solveScreenBtn.disabled && !isBusy) {
+          e.preventDefault();
+          solveQuestion(null);
+        }
+      }
+    });
+
+    // =========================================================================
+    // HIỂN THỊ KẾT QUẢ & LỊCH SỬ
+    // =========================================================================
+    function displayResult(answer, explain, typeLabel) {
+      els.shortAnswer.textContent = answer;
+      els.fullExplain.textContent = explain;
+
+      const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      historyItems.unshift({ answer, explain, typeLabel, timeStr });
+      if (historyItems.length > 15) historyItems.pop();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      if (historyItems.length === 0) {
+        els.historyList.innerHTML = `<p class="text-xs text-slate-500 italic py-2 text-center">Chưa có câu nào được giải.</p>`;
+        return;
+      }
+      els.historyList.innerHTML = historyItems.map((item, idx) => `
+        <div class="bg-[#0b1220] border border-[#334155] hover:border-slate-500 rounded-xl p-2.5 flex items-center justify-between gap-2 transition">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-0.5">
+              <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-800 text-blue-300 border border-slate-700">${item.typeLabel}</span>
+              <span class="text-[11px] text-slate-500">${item.timeStr}</span>
+            </div>
+            <div class="text-sm font-bold text-emerald-400 truncate">${escapeHtml(item.answer)}</div>
+          </div>
+          <button
+            onclick="copyHistoryItem(${idx})"
+            class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-medium shrink-0 cursor-pointer"
+          >
+            Copy
+          </button>
+        </div>
+      `).join("");
+    }
+
+    window.copyHistoryItem = (idx) => {
+      const item = historyItems[idx];
+      if (!item) return;
+      els.shortAnswer.textContent = item.answer;
+      els.fullExplain.textContent = item.explain;
+      copyTextToClipboard(item.answer);
+    };
+
+    els.clearHistoryBtn.addEventListener("click", () => {
+      historyItems = [];
+      renderHistory();
+      showToast("Đã xóa lịch sử.", "info");
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    // =========================================================================
+    // CHẾ ĐỘ DEMO (GIẢI MẪU NGAY ĐỂ XEM TRƯỚC GIAO DIỆN)
+    // =========================================================================
+    function createDemoSvgDataUrl(title, question, options) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="800" height="450">
+          <rect width="100%" height="100%" fill="#0f172a"/>
+          <rect x="30" y="30" width="740" height="390" rx="18" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+          <text x="60" y="80" fill="#60a5fa" font-family="sans-serif" font-size="18" font-weight="bold">${title}</text>
+          <text x="60" y="145" fill="#f8fafc" font-family="sans-serif" font-size="24" font-weight="bold">${question}</text>
+          <text x="60" y="215" fill="#cbd5e1" font-family="sans-serif" font-size="20">${options[0] || ""}</text>
+          <text x="60" y="260" fill="#cbd5e1" font-family="sans-serif" font-size="20">${options[1] || ""}</text>
+          <text x="60" y="305" fill="#cbd5e1" font-family="sans-serif" font-size="20">${options[2] || ""}</text>
+          <text x="60" y="350" fill="#cbd5e1" font-family="sans-serif" font-size="20">${options[3] || ""}</text>
+        </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    function runDemo(type) {
+      if (mediaStream) stopSharing();
+      els.previewVideo.classList.add("hidden");
+      els.emptyPreview.classList.add("hidden");
+      els.previewImage.classList.remove("hidden");
+
+      if (type === "read") {
+        els.previewImage.src = createDemoSvgDataUrl(
+          "DEMO CÂU ĐỌC - OLYMPIC TIẾNG ANH (IOE)",
+          "My brother is very interested _____ playing chess.",
+          ["A. on", "B. in", "C. at", "D. with"]
+        );
+        els.sourceTag.textContent = "Chế độ Demo (Đọc)";
+        displayResult(
+          "B. in",
+          "Cấu trúc cố định: 'be interested in + V-ing / N' có nghĩa là thích thú, quan tâm đến việc gì đó.",
+          "Demo Đọc"
+        );
+      } else if (type === "write") {
+        els.previewImage.src = createDemoSvgDataUrl(
+          "DEMO CÂU VIẾT - SẮP XẾP CÂU",
+          "Reorder: / usually / goes / school / to / by / bike / She / . /",
+          ["[ Ô nhập đáp án: ____________________________________ ]", "", "", ""]
+        );
+        els.sourceTag.textContent = "Chế độ Demo (Viết)";
+        displayResult(
+          "She usually goes to school by bike.",
+          "Trật tự câu thì hiện tại đơn: Chủ ngữ (She) + trạng từ tần suất (usually) + động từ (goes) + nơi chốn (to school) + phương tiện (by bike).",
+          "Demo Viết"
+        );
+      } else if (type === "listen") {
+        els.previewImage.src = createDemoSvgDataUrl(
+          "DEMO CÂU NGHE - LISTEN AND FILL IN THE BLANK",
+          "🔊 Audio đang phát: '...'",
+          ["Question: The library opens at _______ o'clock every morning.", "A. seven   B. eight   C. nine   D. ten", "", ""]
+        );
+        els.sourceTag.textContent = "Chế độ Demo (Nghe)";
+        displayResult(
+          "B. eight",
+          "Transcript: \"Welcome to our school library. It opens at eight o'clock every morning from Monday to Friday.\"\nGiải thích: Trong đoạn hội thoại nhắc rõ thư viện mở cửa lúc 8 giờ sáng (eight o'clock).",
+          "Demo Nghe"
+        );
+      }
+      setLog("Đang hiển thị kết quả mẫu ở Chế độ Demo.", "bg-blue-400");
+      showToast("Đã nạp câu hỏi mẫu!", "info");
+    }
+
+    els.demoReadBtn.addEventListener("click", () => runDemo("read"));
+    els.demoWriteBtn.addEventListener("click", () => runDemo("write"));
+    els.demoListenBtn.addEventListener("click", () => runDemo("listen"));
+  </script>
+</body>
+</html>
